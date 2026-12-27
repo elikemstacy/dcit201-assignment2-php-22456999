@@ -14,10 +14,10 @@ require_once __DIR__ . '/MarkdownExporter.php';
 require_once __DIR__ . '/saveReport.php';
 
 $rows = [
-    ['student_id' => '22456999', 'name' => 'Prince Alhassan', 'lab1' => 18, 'lab2' => 17.5, 'lab3' => 20],
-    ['student_id' => '22458054', 'name' => 'Kofi Boateng', 'lab1' => 15, 'lab2' => 12, 'lab3' => 16],
-    ['student_id' => '22458055', 'name' => 'Mensah, Akosua', 'lab1' => 19, 'lab2' => 18, 'lab3' => 17.5],
-    ['student_id' => '22458056', 'name' => 'Yaw "YJ" Asante', 'lab1' => 11, 'lab2' => 14, 'lab3' => 13],
+    ['student_id' => '22456999', 'name' => 'Stacy Loglo Elikem', 'lab1' => 18, 'lab2' => 17.5, 'lab3' => 20],
+    ['student_id' => '22457036', 'name' => 'Kojo Danquah', 'lab1' => 15, 'lab2' => 12, 'lab3' => 16],
+    ['student_id' => '22457037', 'name' => 'Owusu, Adjoa', 'lab1' => 19, 'lab2' => 18, 'lab3' => 17.5],
+    ['student_id' => '22457038', 'name' => 'Kwesi "YJ" Osei', 'lab1' => 11, 'lab2' => 14, 'lab3' => 13],
 ];
 
 $csv = new CsvExporter('DCIT 201 Lab Scores', '2026-12-23');
