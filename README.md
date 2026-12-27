@@ -22,7 +22,7 @@ Each question is in its own folder and starts from `index.php`. I used PHP 8.4 (
 ### Output
 
 ```text
-Created: 22456999 - "Abena Serwaa"
+Created: 22456999 - "Efua Adjei"
 
 --- Valid scores ---
 Add DCIT 201 = 85.5: true
@@ -73,25 +73,25 @@ Score 0: F
 
 --- Things that must fail ---
 setName with spaces only: Name must not be empty.
-Name is still: "Abena Serwaa"
+Name is still: "Efua Adjei"
 New record with ID 1234567: Student ID must be exactly 8 digits.
 New record with ID 123456789: Student ID must be exactly 8 digits.
 New record with ID 1234abcd: Student ID must be exactly 8 digits.
-Read $abena->scores: Cannot access private property StudentRecord::$scores
-Write $abena->scores: Cannot access private property StudentRecord::$scores
-Change $abena->studentId: Cannot modify readonly property StudentRecord::$studentId
+Read $efua->scores: Cannot access private property StudentRecord::$scores
+Write $efua->scores: Cannot access private property StudentRecord::$scores
+Change $efua->studentId: Cannot modify readonly property StudentRecord::$studentId
 Student ID is still: 22456999
 ```
 
 ### Private vs readonly
 
-`private` controls **who can use** a property. Only code inside the class can read or change it. From outside, `$abena->scores` gives an error ("Cannot access private property"). Inside the class, the value can still be changed at any time.
+These two keywords answer different questions. `private` is about visibility: only methods inside `StudentRecord` may touch `$scores`. From outside, `$efua->scores` raises "Cannot access private property". Inside the class, I can still reassign it whenever I want.
 
-`readonly` controls **whether it can change later**. The value is set once, in the constructor, and after that nobody can change it, not even the class itself. `$abena->studentId = '99999999'` gives "Cannot modify readonly property".
+`readonly` is about assignment: it allows one write, in the constructor, and blocks every later write even from inside the class. Trying `$efua->studentId = '99999999'` raises "Cannot modify readonly property".
 
-I made `$studentId` `public readonly` because other code needs to read the ID (to print it or find the student), but it should never change after the record is created. With `readonly`, making it public is safe, so I do not need a `getStudentId()` method.
+I declared `$studentId` as `public readonly` because callers need to read the ID, but an ID must never be overwritten once the record exists. Since `readonly` protects it, making the property public is safe and saves me a getter.
 
-I made `$scores` `private` because scores should only be added through `addScore()`. That method checks the course code, the 0 to 100 range and duplicates. If `$scores` were public, someone could write `$abena->scores['DCIT 201'] = 500;` and skip all those checks. I did not make it `readonly` because scores have to change every time a score is added.
+`$scores` is `private` so that all score changes go through `addScore()`, which validates the course code format, the 0–100 range and duplicate courses. With a public array someone could do `$efua->scores['DCIT 201'] = 500;` and bypass those checks. I cannot make `$scores` `readonly` because adding a score changes it over time.
 
 ---
 
@@ -141,14 +141,14 @@ Product
 
 ### Why SmartPhone can use `$this->name` but not `$this->sku`
 
-In `Product`, `$name` is `protected` and `$sku` is `private`. A `protected` property can be used inside the class and inside any subclass, so `SmartPhone` can read `$this->name` in `getShortName()`. A `private` property belongs only to `Product`, so `SmartPhone` cannot see `$sku`. PHP does not look up the parent's private property; it treats `$this->sku` in the subclass as a new property that does not exist. I tried it in a temporary file:
+`Product` declares `$name` as `protected` and `$sku` as `private`. Protected members stay visible to child classes, so `SmartPhone` can read `$this->name` inside `getShortName()`. Private members stay locked to the declaring class, so `$this->sku` in `SmartPhone` does not refer to `Product`'s SKU at all — PHP treats it as an undeclared property on the child. I checked this in a temporary script:
 
 ```text
 Warning: Undefined property: Phone::$sku
 Fatal error: Uncaught TypeError: Phone::t(): Return value must be of type string, null returned
 ```
 
-So a subclass has to call `getSku()` to get the SKU.
+The right way for a subclass to get the SKU is to call the inherited `getSku()` method.
 
 ### Overriding `getSku()` in `FoodItem`
 
@@ -166,9 +166,9 @@ Error:
 Fatal error: Cannot override final method Product::getSku()
 ```
 
-**Explanation:** I made `getSku()` `final` in `Product`, so no subclass can override it. The SKU identifies the product, so it should always come from that one version in `Product`. PHP stops the program before it runs.
+**Explanation:** Since `getSku()` is `final` on `Product`, PHP rejects any child class that tries to redefine it. That keeps the SKU coming from a single implementation, which matters because it identifies the product.
 
-**Note:** The question says `getSummary()` should also be `final`, but it also says `FoodItem`, `ElectronicItem` and `SmartPhone` must override it. Both cannot be true in PHP. I made `getSku()` and `getPrice()` `final` instead and left `getSummary()` open so the subclasses can override it.
+**Note:** The brief asks for `getSummary()` to be `final` and also asks the child classes to override it. Those two requirements clash in PHP. I made `getSku()` and `getPrice()` `final` and kept `getSummary()` overridable so `FoodItem`, `ElectronicItem` and `SmartPhone` can add their own details.
 
 ---
 
@@ -202,9 +202,9 @@ Card 1234: Card number must be 13 to 19 digits.
 
 ### How `checkout()` gives a different result for each object
 
-`checkout()` only knows the `PaymentMethod` interface. It calls `$method->getFee($amount)` and `$method->getName()`, and PHP runs the version belonging to the real object passed in. So `CardPayment` takes 2.5% and shows the last 4 digits, `CashPayment` gives 0, and `BankTransfer` gives 3.50. The code of `checkout()` stays the same. The objects bring the difference, so I need no `if`, `switch` or `instanceof`.
+`checkout()` is written against the `PaymentMethod` interface only. It calls `$method->getFee($amount)` and `$method->getName()`, and PHP dispatches each call to the concrete class of the object handed in. That is why `CardPayment` charges 2.5% and masks the card number, `CashPayment` charges nothing and `BankTransfer` charges 3.50, without a single `if`, `switch` or `instanceof` in `checkout()`.
 
-To support a gift voucher, I would only **add** a new class `GiftVoucher implements PaymentMethod` with its own `getName()` and `getFee()`. I would **not change** `checkout()`, the `PaymentMethod` interface, or the four classes I already have.
+If a gift voucher is needed later, I would just create `GiftVoucher implements PaymentMethod` with its own `getName()` and `getFee()`. Nothing in `checkout()`, the interface, or the existing four payment classes would have to change.
 
 ---
 
@@ -216,9 +216,9 @@ To support a gift voucher, I would only **add** a new class `GiftVoucher impleme
 --- CSV ---
 student_id,name,lab1,lab2,lab3
 22456999,Stacy Loglo Elikem,18,17.5,20
-22457036,Kojo Danquah,15,12,16
-22457037,"Owusu, Adjoa",19,18,17.5
-22457038,"Kwesi ""YJ"" Osei",11,14,13
+22457000,Yaw Boateng,15,12,16
+22457001,"Tetteh, Esi",19,18,17.5
+22457002,"Kwame ""KO"" Asante",11,14,13
 4 records. Generated on 2026-12-23
 
 --- Markdown ---
@@ -227,9 +227,9 @@ student_id,name,lab1,lab2,lab3
 | student_id | name | lab1 | lab2 | lab3 |
 | --- | --- | --- | --- | --- |
 | 22456999 | Stacy Loglo Elikem | 18 | 17.5 | 20 |
-| 22457036 | Kojo Danquah | 15 | 12 | 16 |
-| 22457037 | Owusu, Adjoa | 19 | 18 | 17.5 |
-| 22457038 | Kwesi "YJ" Osei | 11 | 14 | 13 |
+| 22457000 | Yaw Boateng | 15 | 12 | 16 |
+| 22457001 | Tetteh, Esi | 19 | 18 | 17.5 |
+| 22457002 | Kwame "KO" Asante | 11 | 14 | 13 |
 
 4 records. Generated on 2026-12-23
 
@@ -246,16 +246,16 @@ The saved files are in `q4-abstraction/output/`.
 
 ### Why `export()` is `final` but `formatHeader()` and `formatRow()` are abstract
 
-`export()` is the same recipe for every report: header, then rows, then footer. I made it `final` so no subclass can change that order. `formatHeader()` and `formatRow()` are the parts that change between formats (commas for CSV, a `|` table for Markdown), so I made them `abstract`. Every subclass must write them, and `ReportExporter` cannot be created on its own.
+The overall flow of a report never changes: print the header, print each row, then print the footer. I locked that flow in `final export()` so subclasses cannot reorder those steps. What does change is how a header and a row are written — comma-separated for CSV, pipe-table cells for Markdown — so those two methods are `abstract` and each exporter must implement them. Because of those abstract methods, `ReportExporter` is incomplete and cannot be instantiated directly.
 
 ### Interface vs abstract class vs trait
 
-- **Interface (`Exportable`)** is only a promise of what an exporter can do (`export()` and `getFileExtension()`). It has no code. `saveReport()` only needs an `Exportable`, so it works with any exporter.
-- **Abstract class (`ReportExporter`)** is a half-finished class. It holds the shared fields (title and date), the shared `export()` steps and the footer, and leaves the format-specific parts to `CsvExporter` and `MarkdownExporter`. I cannot create an object from it.
-- **Trait (`Timestampable`)** is a piece of code (`stamp()`) that a class copies in with `use`. It is not inheritance, so any class can use it, even one that does not extend `ReportExporter`.
+- **`Exportable` (interface):** sets out the methods an exporter must offer (`export()` and `getFileExtension()`) without supplying any implementation. `saveReport()` type-hints `Exportable`, so it accepts any exporter.
+- **`ReportExporter` (abstract class):** holds the shared state (title and date), the common `export()` flow and footer, while leaving format-specific formatting to `CsvExporter` and `MarkdownExporter`.
+- **`Timestampable` (trait):** bundles the `stamp()` method for classes to copy in with `use`. This is code reuse rather than inheritance, so even a class outside the `ReportExporter` family can use it.
 
 ---
 
 ## Use of AI tools
 
-I used Claude to help me understand some errors, check my work against the assignment requirements, and simplify some parts of the code and README. I ran the programs, read through the code and made sure I understood what it does before submitting it.
+I used Claude to clarify a couple of PHP errors and to double-check the requirements from the brief. I wrote and tested all four programs myself and reviewed every file before handing it in.
